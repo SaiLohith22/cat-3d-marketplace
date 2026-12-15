@@ -108,7 +108,7 @@ export default function Navbar() {
             <IconButton
               as={RouterLink}
               to="/messages"
-              aria-label="Messages"
+              aria-label={notification.length ? `Messages, ${notification.length} unread` : "Messages"}
               icon={<><ChatIcon fontSize="lg" /><CountBadge count={notification.length} /></>}
               variant="ghost"
               color="cat.500"
@@ -119,7 +119,7 @@ export default function Navbar() {
           <IconButton
             as={RouterLink}
             to="/cart"
-            aria-label={`Cart, ${cart.length} items`}
+            aria-label={`Cart, ${cart.length} ${cart.length === 1 ? "item" : "items"}`}
             icon={<><CartIcon fontSize="xl" /><CountBadge count={cart.length} /></>}
             variant="ghost"
             color="cat.500"

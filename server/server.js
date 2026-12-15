@@ -67,6 +67,8 @@ const io = require("socket.io")(server, {
     origin: CLIENT_ORIGIN,
   },
 });
+// Lets REST handlers push events, e.g. a message sent with POST /api/message
+app.set("io", io);
 
 // Every socket must present the same JWT the REST API uses:
 //   io(url, { auth: { token } })

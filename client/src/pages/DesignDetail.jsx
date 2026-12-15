@@ -102,9 +102,16 @@ export default function DesignDetail() {
       <Text fontSize="sm" color="ink.500" mb={4}>
         <RouterLink to="/designs">Designs</RouterLink> / {CATEGORY_LABELS[design.category]}
       </Text>
-      <Grid templateColumns={{ base: "1fr", lg: "3fr 2fr" }} gap={8} alignItems="start">
-        {/* Gallery and description */}
-        <Stack spacing={4}>
+      {/* Phones: gallery, then buying, then the description. Desktop: buying in a side column. */}
+      <Grid
+        templateColumns={{ base: "1fr", lg: "3fr 2fr" }}
+        templateAreas={{ base: `"gallery" "side" "about"`, lg: `"gallery side" "about side"` }}
+        templateRows={{ lg: "auto 1fr" }}
+        gap={{ base: 6, lg: 8 }}
+        alignItems="start"
+      >
+        {/* Gallery */}
+        <Stack spacing={4} gridArea="gallery">
           <AspectRatio ratio={16 / 10} bg="white" borderRadius="lg" overflow="hidden" borderWidth="1px" borderColor="ink.100">
             <Image src={assetUrl(design.images[active])} alt={`${design.title}, image ${active + 1}`} objectFit="cover" fallbackSrc="/brand/cat-logo.png" />
           </AspectRatio>
@@ -129,7 +136,10 @@ export default function DesignDetail() {
               ))}
             </HStack>
           )}
+        </Stack>
 
+        {/* Description */}
+        <Box gridArea="about">
           <Box bg="white" p={{ base: 5, md: 6 }} borderRadius="lg" borderWidth="1px" borderColor="ink.100">
             <Heading as="h2" fontSize="xl" textTransform="uppercase" mb={3}>
               About this design
@@ -161,10 +171,10 @@ export default function DesignDetail() {
               </Wrap>
             )}
           </Box>
-        </Stack>
+        </Box>
 
         {/* Purchase panel */}
-        <Stack spacing={4} position={{ lg: "sticky" }} top={{ lg: "88px" }}>
+        <Stack spacing={4} gridArea="side" position={{ lg: "sticky" }} top={{ lg: "88px" }}>
           <Box bg="white" p={{ base: 5, md: 6 }} borderRadius="lg" borderWidth="1px" borderColor="ink.100" borderTop="6px solid" borderTopColor="cat.500">
             <HStack spacing={2} mb={2}>
               <Badge bg="black" color="cat.500">{CATEGORY_LABELS[design.category]}</Badge>

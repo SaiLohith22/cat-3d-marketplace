@@ -81,6 +81,16 @@ const sendMessage = asyncHandler(async (req, res) => {
 
   await Chat.findByIdAndUpdate(chatId, { latestMessage: message });
 
+  // Deliver it live to the other members, so messages sent from anywhere in
+  // the app (not only the chat screen) arrive in real time. Clients skip
+  // copies they already have, so the older socket "new message" relay is harmless.
+  const io = req.app.get("io");
+  if (io) {
+    message.chat.users.forEach((member) => {
+      if (!member._id.equals(req.user._id)) io.to(String(member._id)).emit("message recieved", message);
+    });
+  }
+
   res.json(message);
 });
 

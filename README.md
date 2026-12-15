@@ -6,6 +6,16 @@ Built on the **MERN stack** (MongoDB, Express, React, Node.js), as the marketpla
 
 > **Student prototype, not an official Caterpillar product.** Checkout is a demo: no payment is taken.
 
+![Home page](docs/screenshots/home.jpg)
+
+| Design library | Design detail | On a phone |
+|---|---|---|
+| ![Design library with filters](docs/screenshots/design-library.jpg) | ![Design detail with specs and files](docs/screenshots/design-detail.jpg) | <img src="docs/screenshots/design-detail-phone.jpg" alt="Design detail on a phone" width="200"> |
+
+| Architect dashboard | Messaging with a design attached |
+|---|---|
+| ![Architect dashboard with sales and royalties](docs/screenshots/architect-dashboard.jpg) | ![Chat between a customer and an architect](docs/screenshots/messaging.jpg) |
+
 ## Features
 
 | For | What they can do |
@@ -91,7 +101,7 @@ cd client
 npm test
 ```
 
-The tests cover routing, the role-protected pages, empty states and the message helpers. The server has no automated tests yet.
+The tests cover routing, the role-protected pages, empty states and the message helpers. The server has no automated test suite yet. During development, its API was checked with a 48-step script (browsing, filters, permissions, uploads, checkout and downloads) and the site was tested by hand in a browser at desktop and phone sizes.
 
 ## Context
 

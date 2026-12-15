@@ -40,7 +40,7 @@ export default function Home() {
           left={{ base: "50%", lg: "72%" }}
           transform="translateX(-50%)"
           w={{ base: "180%", lg: "90%" }}
-          h={{ base: "38%", lg: "70%" }}
+          h={{ base: "18%", md: "30%", lg: "70%" }}
           bg="cat.500"
           clipPath="polygon(50% 0, 100% 100%, 0 100%)"
           aria-hidden="true"

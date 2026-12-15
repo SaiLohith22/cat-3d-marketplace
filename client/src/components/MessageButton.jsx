@@ -70,7 +70,16 @@ export default function MessageButton({ recipient, design, defaultText = "", chi
               <Text fontSize="sm" color="ink.500" mb={2}>
                 About: <b>{design.title}</b>. The design is attached to your message.
               </Text>
-              <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={2000} autoFocus />
+              <Textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={5}
+                maxLength={2000}
+                autoFocus
+                // Put the cursor after the suggested greeting, ready to type
+                onFocus={(e) => e.target.setSelectionRange(e.target.value.length, e.target.value.length)}
+                aria-label="Your message"
+              />
             </ModalBody>
             <ModalFooter gap={2}>
               <Button variant="ghost" onClick={modal.onClose}>

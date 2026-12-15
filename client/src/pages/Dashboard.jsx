@@ -1,5 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   AspectRatio,
   Badge,
   Box,
@@ -53,22 +59,25 @@ export default function Dashboard() {
   };
   useEffect(load, []);
 
-  const remove = async (d) => {
-    const sold = d.salesCount > 0;
-    const ok = window.confirm(
-      sold
-        ? `"${d.title}" has sales, so it will be unpublished (buyers keep their files). Continue?`
-        : `Delete "${d.title}" and its files permanently? This can't be undone.`
-    );
-    if (!ok) return;
+  // The design waiting for confirmation in the remove dialog
+  const [pending, setPending] = useState(null);
+  const [removing, setRemoving] = useState(false);
+  const cancelRef = useRef();
+
+  const confirmRemove = async () => {
+    setRemoving(true);
     try {
-      const { data } = await api.delete(`/api/designs/${d._id}`);
+      const { data } = await api.delete(`/api/designs/${pending._id}`);
       toast({ title: data.message, status: "success", position: "top" });
       load();
     } catch (e) {
       toast({ title: "Couldn't remove the design", description: errorMessage(e), status: "error", position: "top" });
+    } finally {
+      setRemoving(false);
+      setPending(null);
     }
   };
+  const remove = (d) => setPending(d);
 
   return (
     <>
@@ -166,6 +175,36 @@ export default function Dashboard() {
           </TabPanels>
         </Tabs>
       </Box>
+
+      <AlertDialog isOpen={Boolean(pending)} leastDestructiveRef={cancelRef} onClose={() => !removing && setPending(null)} isCentered>
+        <AlertDialogOverlay bg="blackAlpha.700">
+          <AlertDialogContent mx={3}>
+            <AlertDialogHeader fontFamily="heading" textTransform="uppercase">
+              {pending && pending.salesCount > 0 ? "Unpublish design?" : "Delete design?"}
+            </AlertDialogHeader>
+            <AlertDialogBody>
+              {pending && pending.salesCount > 0 ? (
+                <>
+                  <b>{pending.title}</b> has been bought, so it will be unpublished instead of deleted. It leaves the
+                  library, and buyers keep access to their files.
+                </>
+              ) : (
+                <>
+                  <b>{pending && pending.title}</b> and its files will be deleted permanently. This can't be undone.
+                </>
+              )}
+            </AlertDialogBody>
+            <AlertDialogFooter gap={2}>
+              <Button ref={cancelRef} variant="ghost" onClick={() => setPending(null)} isDisabled={removing}>
+                Cancel
+              </Button>
+              <Button colorScheme="red" onClick={confirmRemove} isLoading={removing}>
+                {pending && pending.salesCount > 0 ? "Unpublish" : "Delete"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialogOverlay>
+      </AlertDialog>
     </>
   );
 }

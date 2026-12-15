@@ -241,7 +241,9 @@ export default function DesignForm() {
                 multiple
                 p={1}
                 onChange={(e) => {
-                  setNewImages((n) => [...n, ...Array.from(e.target.files)].slice(0, 8));
+                  // Copy the list first: clearing the input empties e.target.files
+                  const picked = Array.from(e.target.files);
+                  setNewImages((n) => [...n, ...picked].slice(0, 8));
                   e.target.value = "";
                 }}
               />
