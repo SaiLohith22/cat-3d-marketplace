@@ -75,6 +75,18 @@ The client calls `http://localhost:4000` by default; set `VITE_API_URL` in `clie
 | | `CLIENT_ORIGIN` | `http://localhost:3000` | The web client's address, for CORS and Socket.IO |
 | `client/.env` | `VITE_API_URL` | `http://localhost:4000` | The API's address |
 
+## Deploying
+
+The website and the server are hosted separately, because the server needs an always-on process (Socket.IO) and a disk for uploads, which serverless hosts don't offer.
+
+| Part | Host | Config |
+|---|---|---|
+| Website (`client/`) | **Vercel**: Root Directory `client`, env `VITE_API_URL` = the server's URL | [`client/vercel.json`](client/vercel.json) sends every path to the app, so links like `/designs/123` open directly |
+| Server (`server/`) | **Render**: New + → Blueprint → this repo, then fill in `MONGO_URI` and `CLIENT_ORIGIN` (the Vercel URL) | [`render.yaml`](render.yaml) |
+| Database | **MongoDB Atlas** | Render has no fixed outgoing IP, so Atlas Network Access must allow `0.0.0.0/0`. Use a strong database password. |
+
+On Render's free plan the server sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Its disk is also wiped on every restart. The start command rewrites the seeded designs' images and files (`node scripts/seed.js --assets-only`), but **designs that architects upload lose their images and files on restart**. To keep them, add a Render persistent disk mounted at `server/uploads` and `server/storage`, or move uploads to cloud storage.
+
 ## API overview
 
 All routes are under `/api`. 🔒 = needs `Authorization: Bearer <token>`.

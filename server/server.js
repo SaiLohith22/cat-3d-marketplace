@@ -20,8 +20,12 @@ const User = require("./models/userModel");
 const Chat = require("./models/chatModel");
 const Message = require("./models/messageModel");
 
-// The web client's address, allowed for REST calls and Socket.IO
-const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+// The web client's address(es), allowed for REST calls and Socket.IO.
+// Comma-separated, e.g. "https://cat-3d.vercel.app,http://localhost:3000"
+const CLIENT_ORIGIN = (process.env.CLIENT_ORIGIN || "http://localhost:3000")
+  .split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 const app = express();
 dotenv.config();

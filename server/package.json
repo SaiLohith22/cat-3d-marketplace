@@ -16,5 +16,8 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node scripts/seed.js --reset"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

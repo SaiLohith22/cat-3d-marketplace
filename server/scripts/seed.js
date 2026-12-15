@@ -5,6 +5,12 @@
 // --reset is required: it deletes ALL users, designs, orders, chats and
 // messages in the configured database first. Use a database meant for demos.
 // The demo password is random and written to seed-accounts.local.txt (git-ignored).
+//
+//   node scripts/seed.js --assets-only
+//
+// Rewrites only the demo designs' image and file assets, without touching the
+// database. Hosts with a temporary disk (e.g. Render's free plan) run this on
+// every start so seeded designs keep their images and downloads.
 require("../config/nodeCompat");
 const fs = require("fs");
 const path = require("path");
@@ -19,8 +25,9 @@ const Chat = require("../models/chatModel");
 const Message = require("../models/messageModel");
 const { IMAGE_DIR, FILE_DIR } = require("../middleware/upload");
 
-if (!process.argv.includes("--reset")) {
-  console.error("Refusing to run without --reset (it wipes the configured database).");
+const ASSETS_ONLY = process.argv.includes("--assets-only");
+if (!ASSETS_ONLY && !process.argv.includes("--reset")) {
+  console.error("Refusing to run without --reset (it wipes the configured database). Use --assets-only to rewrite demo files only.");
   process.exit(1);
 }
 
@@ -148,6 +155,27 @@ const describe = (d) =>
   `Printed walls take about ${d.specs.printTimeHours} hours and roughly ${d.specs.concreteCubicYards} cubic yards of printable concrete.\n\n` +
   `Customisable on request: ${d.customizable.join(", ")}. Message the architect before ordering to discuss changes.`;
 
+const slugOf = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+// Writes one demo design's two images and two files; the names never change,
+// so the database records stay valid when the files are written again.
+function writeSeedAssets(i, d) {
+  const slug = slugOf(d.title);
+  fs.writeFileSync(path.join(IMAGE_DIR, `seed-${slug}-1.svg`), exteriorSvg(i, d));
+  fs.writeFileSync(path.join(IMAGE_DIR, `seed-${slug}-2.svg`), planSvg(i, d));
+  const gname = `seed-${slug}.gcode`;
+  const pname = `seed-${slug}.pdf`;
+  fs.writeFileSync(path.join(FILE_DIR, gname), gcode(d.title, 6 + d.stories * 4));
+  fs.writeFileSync(path.join(FILE_DIR, pname), planPdf(d.title));
+  return { slug, gname, pname };
+}
+
+if (ASSETS_ONLY) {
+  DESIGNS.forEach((d, i) => writeSeedAssets(i, d));
+  console.log(`Wrote demo assets for ${DESIGNS.length} designs.`);
+  process.exit(0);
+}
+
 (async () => {
   await mongoose.connect(process.env.MONGO_URI);
   console.log("Connected to database:", mongoose.connection.name);
@@ -165,13 +193,7 @@ const describe = (d) =>
 
   const designs = [];
   for (const [i, d] of DESIGNS.entries()) {
-    const slug = d.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    fs.writeFileSync(path.join(IMAGE_DIR, `seed-${slug}-1.svg`), exteriorSvg(i, d));
-    fs.writeFileSync(path.join(IMAGE_DIR, `seed-${slug}-2.svg`), planSvg(i, d));
-    const gname = `seed-${slug}.gcode`;
-    const pname = `seed-${slug}.pdf`;
-    fs.writeFileSync(path.join(FILE_DIR, gname), gcode(d.title, 6 + d.stories * 4));
-    fs.writeFileSync(path.join(FILE_DIR, pname), planPdf(d.title));
+    const { slug, gname, pname } = writeSeedAssets(i, d);
 
     designs.push(
       await Design.create({
