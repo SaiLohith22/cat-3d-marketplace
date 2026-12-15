@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Secrets: database connection string and JWT secret
+config/.enviro
+.env
+.env.*
+
+# Uploaded and seeded content (recreated by scripts/seed.js)
+uploads/
+storage/
+seed-accounts.local.txt
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+*.log
