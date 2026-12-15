@@ -51,3 +51,23 @@ test("architect dashboard is hidden from customers", async () => {
   renderAt("/dashboard");
   expect(await screen.findByText(/designs ready/i)).toBeInTheDocument();
 });
+
+test("after login the cart drops the user's own designs and ones they already own", async () => {
+  const { api } = await import("./lib/api");
+  api.get.mockImplementation((url) => Promise.resolve({ data: url === "/api/orders/owned" ? ["d2"] : [] }));
+  localStorage.setItem("userInfo", JSON.stringify({ _id: "u1", name: "Maya", role: "architect", token: "t" }));
+  const item = (id, title, architectId) => ({ _id: id, title, price: 100, architectId, architectName: "Studio", customization: "" });
+  localStorage.setItem(
+    "cart",
+    JSON.stringify([item("d1", "My Kiosk", "u1"), item("d2", "Bought Shelter", "u2"), item("d3", "Garden Wall", "u2")])
+  );
+
+  renderAt("/cart");
+
+  expect(await screen.findByText(/it's your own design/)).toBeInTheDocument();
+  expect(await screen.findByText(/you already own it/)).toBeInTheDocument();
+  expect(screen.getAllByText("Garden Wall").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("link", { name: "My Kiosk" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Bought Shelter" })).not.toBeInTheDocument();
+  api.get.mockImplementation(() => Promise.resolve({ data: [] }));
+});

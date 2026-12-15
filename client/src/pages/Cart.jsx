@@ -5,6 +5,7 @@ import {
   AspectRatio,
   Box,
   Button,
+  CloseButton,
   Divider,
   Flex,
   Grid,
@@ -25,7 +26,7 @@ import { api, errorMessage } from "../lib/api";
 import { money } from "../lib/format";
 
 export default function Cart() {
-  const { user, cart, removeFromCart, setCustomization, clearCart, refreshOwned } = useApp();
+  const { user, cart, removeFromCart, setCustomization, clearCart, refreshOwned, cartNotice, dismissCartNotice } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -54,6 +55,19 @@ export default function Cart() {
     <>
       <PageHeader eyebrow="Checkout" title="Your cart" />
       <Box maxW="1280px" mx="auto" px={{ base: 4, md: 5 }} py={8}>
+        {cartNotice.length > 0 && (
+          <Alert status="info" borderRadius="md" mb={6} alignItems="flex-start">
+            <AlertIcon />
+            <Box flex="1">
+              {cartNotice.map((n, i) => (
+                <Text key={i}>
+                  Removed <b>{n.title}</b> from your cart: {n.reason}.
+                </Text>
+              ))}
+            </Box>
+            <CloseButton size="sm" aria-label="Dismiss" onClick={dismissCartNotice} />
+          </Alert>
+        )}
         {cart.length === 0 ? (
           <EmptyState title="Your cart is empty">
             <Text mb={4}>Find a design you'd like to build.</Text>
