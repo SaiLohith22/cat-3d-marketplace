@@ -1,13 +1,18 @@
 const mongoose = require("mongoose");
-const colors = require("colors");
+require("colors");
+
+// Host dashboards make it easy to paste the connection string with a stray
+// space, newline or quotes around it; strip those before connecting.
+const cleanUri = (v) => (v || "").trim().replace(/^["']|["']$/g, "").trim();
 
 const connectDB = async () => {
+  const uri = cleanUri(process.env.MONGO_URI);
+  if (!uri) {
+    console.error("Error: MONGO_URI is not set".red.bold);
+    process.exit(1);
+  }
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-
+    const conn = await mongoose.connect(uri);
     console.log(`MongoDB Connected: ${conn.connection.host}`.cyan.underline);
   } catch (error) {
     console.error(`Error: ${error.message}`.red.bold);
@@ -16,3 +21,4 @@ const connectDB = async () => {
 };
 
 module.exports = connectDB;
+module.exports.cleanUri = cleanUri;

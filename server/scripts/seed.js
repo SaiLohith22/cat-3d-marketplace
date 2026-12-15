@@ -177,7 +177,7 @@ if (ASSETS_ONLY) {
 }
 
 (async () => {
-  await mongoose.connect(process.env.MONGO_URI);
+  await mongoose.connect(require("../config/db").cleanUri(process.env.MONGO_URI));
   console.log("Connected to database:", mongoose.connection.name);
 
   await Promise.all([User, Design, Order, Chat, Message].map((M) => M.deleteMany({})));
