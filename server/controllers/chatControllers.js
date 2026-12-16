@@ -178,7 +178,7 @@ const renameGroup = asyncHandler(async (req, res) => {
   }
 
   const updatedChat = await populateGroup(
-    Chat.findByIdAndUpdate(chatId, { chatName }, { new: true })
+    Chat.findByIdAndUpdate(chatId, { chatName }, { returnDocument: "after" })
   );
   res.json(updatedChat);
 });
@@ -217,7 +217,7 @@ const removeFromGroup = asyncHandler(async (req, res) => {
   }
 
   const removed = await populateGroup(
-    Chat.findByIdAndUpdate(chatId, update, { new: true })
+    Chat.findByIdAndUpdate(chatId, update, { returnDocument: "after" })
   );
   res.json(removed);
 });
@@ -251,7 +251,7 @@ const addToGroup = asyncHandler(async (req, res) => {
     Chat.findByIdAndUpdate(
       chatId,
       { $addToSet: { users: userId } },
-      { new: true }
+      { returnDocument: "after" }
     )
   );
   res.json(added);
