@@ -23,7 +23,7 @@ const Order = require("../models/orderModel");
 const { ROYALTY_RATE } = require("../models/orderModel");
 const Chat = require("../models/chatModel");
 const Message = require("../models/messageModel");
-const { IMAGE_DIR, FILE_DIR } = require("../middleware/upload");
+const { IMAGE_DIR, FILE_DIR } = require("../config/storage");
 
 const ASSETS_ONLY = process.argv.includes("--assets-only");
 if (!ASSETS_ONLY && !process.argv.includes("--reset")) {

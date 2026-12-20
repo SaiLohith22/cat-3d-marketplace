@@ -291,7 +291,7 @@ export default function DesignForm() {
                   e.target.value = "";
                 }}
               />
-              <FormHelperText>G-code, PDF, DWG, DXF, STL, OBJ, IFC or ZIP, up to 50 MB each. Only buyers can download them.</FormHelperText>
+              <FormHelperText>G-code, PDF, DWG, DXF, STL, OBJ, IFC or ZIP, up to 10 MB each. Only buyers can download them.</FormHelperText>
             </FormControl>
           </Section>
 

@@ -1,10 +1,9 @@
-const path = require("path");
 const asyncHandler = require("express-async-handler");
 const mongoose = require("mongoose");
 const Design = require("../models/designModel");
 const { CATEGORIES, FILE_KINDS } = require("../models/designModel");
 const Order = require("../models/orderModel");
-const { FILE_DIR, IMAGE_DIR, removeStored } = require("../middleware/upload");
+const { removeImages, removeFiles, discardUploads, sendDesignFile } = require("../config/storage");
 
 const ARCHITECT_FIELDS = "name company location pic role";
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -87,7 +86,7 @@ const applyFields = (design, body, res) => {
 const attachUploads = (design, req, res) => {
   const images = (req.files && req.files.images) || [];
   const files = (req.files && req.files.files) || [];
-  design.images.push(...images.map((f) => `/uploads/images/${f.filename}`));
+  design.images.push(...images.map((f) => f.ref));
 
   const kinds = list(req.body.fileKinds);
   files.forEach((f, i) => {
@@ -96,14 +95,8 @@ const attachUploads = (design, req, res) => {
       res.status(400);
       throw new Error(`File kind must be one of: ${FILE_KINDS.join(", ")}`);
     }
-    design.files.push({ name: f.originalname, kind, storedAs: f.filename, size: f.size });
+    design.files.push({ name: f.originalname, kind, storedAs: f.ref, size: f.size });
   });
-};
-
-// Deletes uploaded files when a request fails part-way
-const discardUploads = (req) => {
-  removeStored(IMAGE_DIR, ((req.files && req.files.images) || []).map((f) => f.filename));
-  removeStored(FILE_DIR, ((req.files && req.files.files) || []).map((f) => f.filename));
 };
 
 // @route GET /api/designs  (public)
@@ -193,15 +186,17 @@ const updateDesign = asyncHandler(async (req, res) => {
 
     const dropImages = list(req.body.removeImages);
     if (dropImages.length) {
+      // Only delete images that really belonged to this design
+      const removedImages = design.images.filter((img) => dropImages.includes(img));
       design.images = design.images.filter((img) => !dropImages.includes(img));
-      removeStored(IMAGE_DIR, dropImages.filter((i) => i.startsWith("/uploads/images/")));
+      removeImages(removedImages);
     }
     const dropFiles = list(req.body.removeFiles);
     if (dropFiles.length) {
       const removed = design.files.filter((f) => dropFiles.includes(String(f._id)));
       design.files = design.files.filter((f) => !dropFiles.includes(String(f._id)));
       // Keep files that buyers already paid for
-      if (design.salesCount === 0) removeStored(FILE_DIR, removed.map((f) => f.storedAs));
+      if (design.salesCount === 0) removeFiles(removed.map((f) => f.storedAs));
     }
 
     attachUploads(design, req, res);
@@ -222,8 +217,8 @@ const deleteDesign = asyncHandler(async (req, res) => {
     await design.save();
     return res.json({ message: "Design has sales, so it was unpublished instead of deleted", design: design.toPublic() });
   }
-  removeStored(IMAGE_DIR, design.images.filter((i) => i.startsWith("/uploads/images/")));
-  removeStored(FILE_DIR, design.files.map((f) => f.storedAs));
+  removeImages(design.images);
+  removeFiles(design.files.map((f) => f.storedAs));
   await design.deleteOne();
   res.json({ message: "Design deleted" });
 });
@@ -248,7 +243,7 @@ const downloadFile = asyncHandler(async (req, res) => {
     res.status(403);
     throw new Error("Buy this design to download its files");
   }
-  res.download(path.join(FILE_DIR, path.basename(file.storedAs)), file.name);
+  await sendDesignFile(res, file.storedAs, file.name);
 });
 
 module.exports = {

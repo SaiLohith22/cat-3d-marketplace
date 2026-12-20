@@ -1,15 +1,10 @@
-const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
+const { IMAGE_DIR, FILE_DIR, storeUploads, usingCloud } = require("../config/storage");
 
-const ROOT = path.join(__dirname, "..");
-// Public: design images, served at /uploads/images
-const IMAGE_DIR = path.join(ROOT, "uploads", "images");
-// Private: files buyers download after purchase, never served statically
-const FILE_DIR = path.join(ROOT, "storage", "design-files");
-fs.mkdirSync(IMAGE_DIR, { recursive: true });
-fs.mkdirSync(FILE_DIR, { recursive: true });
+// Cloudinary's free plan takes files up to 10 MB; local disk allows more
+const MAX_MB = usingCloud() ? 10 : 50;
 
 const IMAGE_TYPES = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
 const FILE_EXTS = [".gcode", ".nc", ".txt", ".pdf", ".dwg", ".dxf", ".stl", ".obj", ".ifc", ".zip"];
@@ -42,23 +37,29 @@ const fileFilter = (req, file, cb) => {
 const designUpload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 50 * 1024 * 1024, files: 16 },
+  limits: { fileSize: MAX_MB * 1024 * 1024, files: 16 },
 }).fields([
   { name: "images", maxCount: 8 },
   { name: "files", maxCount: 8 },
 ]);
 
-// Wraps multer so upload errors become 400 responses
+// Wraps multer so upload errors become 400 responses, then moves the uploads
+// to their permanent storage (see config/storage.js). Each uploaded file gets
+// f.ref, the value to record on the design.
 const handleDesignUpload = (req, res, next) =>
   designUpload(req, res, (err) => {
     if (err) {
+      if (err.code === "LIMIT_FILE_SIZE") err.message = `Each file must be ${MAX_MB} MB or smaller`;
       res.status(400);
       return next(err);
     }
-    next();
+    storeUploads(req).then(
+      () => next(),
+      (error) => {
+        res.status(error.statusCode || 500);
+        next(error);
+      }
+    );
   });
 
-const removeStored = (dir, names) =>
-  names.forEach((n) => fs.promises.unlink(path.join(dir, path.basename(n))).catch(() => {}));
-
-module.exports = { handleDesignUpload, IMAGE_DIR, FILE_DIR, removeStored };
+module.exports = { handleDesignUpload };

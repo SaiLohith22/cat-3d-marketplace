@@ -12,3 +12,9 @@ JWT_SECRET=replace-with-a-long-random-string
 
 # The web client's address, allowed for CORS and Socket.IO
 # CLIENT_ORIGIN=http://localhost:3000
+
+# Optional: store uploaded design images and files on Cloudinary, so they
+# survive restarts on hosts with a temporary disk (e.g. Render's free plan).
+# Cloudinary console > Settings > API Keys. Without it, uploads stay on local disk.
+# CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+# CLOUDINARY_FOLDER=cat3d
