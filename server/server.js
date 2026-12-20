@@ -12,7 +12,7 @@ const messageRoutes = require("./Routes/messageRoutes");
 const designRoutes = require("./Routes/designRoutes");
 const orderRoutes = require("./Routes/orderRoutes");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
-const { IMAGE_DIR } = require("./config/storage");
+const { IMAGE_DIR, usingCloud } = require("./config/storage");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
@@ -62,7 +62,10 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 4000;
 const server = app.listen(PORT, () =>
-  console.log(`Server started on port ${PORT}`.yellow.bold)
+  console.log(
+    `Server started on port ${PORT}`.yellow.bold,
+    `(uploads: ${usingCloud() ? "Cloudinary" : "local disk"})`
+  )
 );
 
 const io = require("socket.io")(server, {
