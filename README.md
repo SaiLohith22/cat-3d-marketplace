@@ -4,6 +4,8 @@ A full-stack prototype of the **Caterpillar 3D Printable Structures Marketplace*
 
 Built on the **MERN stack** (MongoDB, Express, React, Node.js), as the marketplace's functional specification requires. Its **messaging** is the component our Bradley University team built for the program ([cat-messaging](https://github.com/manoharhunt25/cat-messaging)), integrated here so buyers can talk to architects about a specific design.
 
+**Live demo: [cat-3d-marketplace-sage.vercel.app](https://cat-3d-marketplace-sage.vercel.app)**. Register an account to try it. The server runs on a free plan and sleeps when idle, so the first load can take about a minute.
+
 > **Student prototype, not an official Caterpillar product.** Checkout is a demo: no payment is taken.
 
 ![Home page](docs/screenshots/home.jpg)
@@ -72,20 +74,23 @@ The client calls `http://localhost:4000` by default; set `VITE_API_URL` in `clie
 | `server/config/.enviro` | `MONGO_URI` | – | MongoDB connection string; the path after `.net/` is the database name |
 | | `JWT_SECRET` | – | Signs login tokens |
 | | `PORT` | `4000` | API port |
-| | `CLIENT_ORIGIN` | `http://localhost:3000` | The web client's address, for CORS and Socket.IO |
+| | `CLIENT_ORIGIN` | `http://localhost:3000` | The web client's address(es), comma-separated, for CORS and Socket.IO |
+| | `CLOUDINARY_URL` | – (local disk) | Optional. `cloudinary://<api_key>:<api_secret>@<cloud_name>`: stores uploaded images and design files on Cloudinary instead of the server's disk |
+| | `CLOUDINARY_FOLDER` | `cat3d` | Folder for those uploads in Cloudinary |
 | `client/.env` | `VITE_API_URL` | `http://localhost:4000` | The API's address |
 
 ## Deploying
 
-The website and the server are hosted separately, because the server needs an always-on process (Socket.IO) and a disk for uploads, which serverless hosts don't offer.
+The website and the server are hosted separately, because the server needs an always-on process (Socket.IO), which serverless hosts don't offer.
 
 | Part | Host | Config |
 |---|---|---|
 | Website (`client/`) | **Vercel**: Root Directory `client`, env `VITE_API_URL` = the server's URL | [`client/vercel.json`](client/vercel.json) sends every path to the app, so links like `/designs/123` open directly |
-| Server (`server/`) | **Render**: New + → Blueprint → this repo, then fill in `MONGO_URI` and `CLIENT_ORIGIN` (the Vercel URL) | [`render.yaml`](render.yaml) |
-| Database | **MongoDB Atlas** | Render has no fixed outgoing IP, so Atlas Network Access must allow `0.0.0.0/0`. Use a strong database password. |
+| Server (`server/`) | **Render**: New + → Blueprint → this repo, then fill in `MONGO_URI`, `CLIENT_ORIGIN` (the Vercel URL) and `CLOUDINARY_URL` | [`render.yaml`](render.yaml) |
+| Uploads | **Cloudinary** (free plan) | Images are public; design files are stored privately and only streamed to buyers through the server |
+| Database | **MongoDB Atlas** | Render has no fixed outgoing IP, so Atlas Network Access must allow `0.0.0.0/0`. Give the app a database user limited to its own database (`readWrite` on it only). |
 
-On Render's free plan the server sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Its disk is also wiped on every restart. The start command rewrites the seeded designs' images and files (`node scripts/seed.js --assets-only`), but **designs that architects upload lose their images and files on restart**. To keep them, add a Render persistent disk mounted at `server/uploads` and `server/storage`, or move uploads to cloud storage.
+On Render's free plan the server sleeps after 15 minutes without traffic, so the first request after that takes about a minute. Its disk is also wiped on every restart, which is why uploads go to Cloudinary. The demo designs' images and files are rewritten on every start (`node scripts/seed.js --assets-only`). Without `CLOUDINARY_URL` the server keeps uploads on its own disk, which is fine locally but loses them on a free Render restart. The server's startup log says which one it uses (`uploads: Cloudinary` or `uploads: local disk`). With Cloudinary's free plan, each file can be up to 10 MB.
 
 ## API overview
 
@@ -101,7 +106,7 @@ All routes are under `/api`. 🔒 = needs `Authorization: Bearer <token>`.
 ## Security notes
 
 - Prices are always read from the database at checkout, never from the client.
-- Design files live outside the public folder and are only served to the design's architect or to buyers.
+- Design files are never public: they live outside the public folder, or as private Cloudinary files, and are only served by the server to the design's architect or to buyers.
 - Uploaded images are limited to JPG, PNG and WebP and served with headers that stop them running scripts.
 - Only architects can publish designs, and only their owner can change them. Sold designs are unpublished rather than deleted, so buyers keep their files.
 - Messaging keeps the access rules of the original component: members-only chats, admin-only group changes, and authenticated sockets.

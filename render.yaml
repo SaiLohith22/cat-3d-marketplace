@@ -23,3 +23,7 @@ services:
       # The website's address on Vercel, e.g. https://cat-3d-marketplace.vercel.app
       - key: CLIENT_ORIGIN
         sync: false
+      # Cloudinary, so uploaded images and files survive restarts:
+      # cloudinary://<api_key>:<api_secret>@<cloud_name> (entered in Render, never committed)
+      - key: CLOUDINARY_URL
+        sync: false
